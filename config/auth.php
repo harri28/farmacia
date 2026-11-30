@@ -4,10 +4,12 @@
 // ============================================================
 
 if (session_status() === PHP_SESSION_NONE) {
-    // La sesion no debe cerrarse por inactividad, solo cuando el usuario
-    // cierre sesion manualmente -- se extiende su duracion a 30 dias tanto
-    // en la cookie del navegador como en el garbage collector de PHP.
-    $sessionLifetime = 60 * 60 * 24 * 30;
+    // Duracion de la sesion: 12 horas. La cookie se renueva en cada visita,
+    // asi que en la practica son 12 horas desde el ultimo uso (si el usuario
+    // sigue trabajando no se corta; si deja de usar el sistema 12 h, caduca).
+    // Aplica a todos los roles (cajero, admin, gerente, superadmin). Se fija
+    // tanto en la cookie del navegador como en el garbage collector de PHP.
+    $sessionLifetime = 60 * 60 * 12;
     ini_set('session.gc_maxlifetime', (string) $sessionLifetime);
     session_set_cookie_params($sessionLifetime, '/', '', false, true);
     session_start();
