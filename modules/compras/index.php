@@ -208,6 +208,9 @@ require_once '../../includes/header.php';
     <button class="tab-btn" onclick="switchTab('abastecimiento')">
         <i class="fas fa-boxes"></i> Abastecimiento
     </button>
+    <button class="tab-btn" onclick="switchTab('eliminadas')">
+        <i class="fas fa-trash"></i> Compras eliminadas
+    </button>
 </div>
 
 <!-- TAB: Órdenes -->
@@ -240,6 +243,40 @@ require_once '../../includes/header.php';
                 <th style="text-align:center">Acciones</th>
             </tr></thead>
             <tbody id="tbodyOrdenes">
+                <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted)">
+                    <i class="fas fa-spinner fa-spin"></i> Cargando...
+                </td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- TAB: Compras eliminadas (papelera) -->
+<div class="tab-pane" id="tab-eliminadas">
+    <div class="toolbar">
+        <div style="font-size:.85rem;color:var(--text-muted);display:flex;align-items:center;gap:8px">
+            <i class="fas fa-info-circle"></i>
+            Órdenes eliminadas. Su stock ya fue revertido; aquí quedan solo como registro.
+        </div>
+        <div class="toolbar-search">
+            <i class="fas fa-search"></i>
+            <input type="text" id="buscarEliminadas" placeholder="Buscar por Nº orden, proveedor, RUC o factura..."
+                   autocomplete="off" oninput="buscarEliminadas(this.value)">
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr>
+                <th>Nº Orden</th>
+                <th>Proveedor</th>
+                <th>Nº Factura</th>
+                <th>Ítems</th>
+                <th style="text-align:right">Total</th>
+                <th>Eliminada</th>
+                <th>Por</th>
+                <th style="text-align:center">Acciones</th>
+            </tr></thead>
+            <tbody id="tbodyEliminadas">
                 <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted)">
                     <i class="fas fa-spinner fa-spin"></i> Cargando...
                 </td></tr>
@@ -669,14 +706,16 @@ let _busquedaTimer = null;
 // Tabs
 // ----------------------------------------------------------------
 function switchTab(tab) {
-    const tabs = ['ordenes','cuentas','cobrar','abastecimiento'];
+    const tabs = ['ordenes','cuentas','cobrar','abastecimiento','eliminadas'];
     document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', tabs[i] === tab));
     document.getElementById('tab-ordenes').classList.toggle('active',        tab === 'ordenes');
     document.getElementById('tab-cuentas').classList.toggle('active',        tab === 'cuentas');
     document.getElementById('tab-cobrar').classList.toggle('active',         tab === 'cobrar');
     document.getElementById('tab-abastecimiento').classList.toggle('active', tab === 'abastecimiento');
-    if (tab === 'cuentas') cargarCuentas();
-    if (tab === 'cobrar')  cargarCuentasCobrar();
+    document.getElementById('tab-eliminadas').classList.toggle('active',     tab === 'eliminadas');
+    if (tab === 'cuentas')    cargarCuentas();
+    if (tab === 'cobrar')     cargarCuentasCobrar();
+    if (tab === 'eliminadas') cargarEliminadas();
 }
 
 // ----------------------------------------------------------------
@@ -769,6 +808,55 @@ async function cargarOrdenes() {
     } catch { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:36px;color:#dc2626">Error al cargar</td></tr>'; }
 }
 
+// ----------------------------------------------------------------
+// Compras eliminadas (papelera)
+// ----------------------------------------------------------------
+let _busquedaElim = '';
+let _busquedaElimTimer;
+
+function buscarEliminadas(valor) {
+    clearTimeout(_busquedaElimTimer);
+    _busquedaElimTimer = setTimeout(() => {
+        _busquedaElim = valor.trim();
+        cargarEliminadas();
+    }, 300);
+}
+
+async function cargarEliminadas() {
+    const tbody = document.getElementById('tbodyEliminadas');
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:36px;color:var(--text-muted)"><i class="fas fa-spinner fa-spin"></i></td></tr>';
+    try {
+        const params = new URLSearchParams({ action: 'ordenes_eliminadas_listar' });
+        if (_busquedaElim) params.set('q', _busquedaElim);
+        const r = await fetch(`${API}?${params}`);
+        const data = await r.json();
+        if (data.error) {
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:36px;color:#dc2626"><i class="fas fa-exclamation-triangle"></i> ${esc(data.message)}</td></tr>`;
+            return;
+        }
+        if (!data.length) {
+            tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-trash"></i><div>No hay compras eliminadas</div></div></td></tr>`;
+            return;
+        }
+        tbody.innerHTML = data.map(o => `
+        <tr onclick="verOrden(${o.id})" style="cursor:pointer">
+            <td class="td-main">${esc(o.numero_orden)}</td>
+            <td>
+                <div style="font-weight:600;color:var(--text-primary)">${esc(o.proveedor||'—')}</div>
+                ${o.ruc ? `<div style="font-size:.75rem;color:var(--text-muted)">${esc(o.ruc)}</div>` : ''}
+            </td>
+            <td>${o.numero_factura ? esc(o.numero_factura) : '—'}</td>
+            <td style="text-align:center">${o.total_items}</td>
+            <td style="text-align:right;font-weight:600">S/ ${parseFloat(o.total).toFixed(2)}</td>
+            <td style="font-size:.8rem;color:var(--text-muted)">${o.eliminado_at ? fmtDate(o.eliminado_at) : '—'}</td>
+            <td style="font-size:.8rem;color:var(--text-muted)">${esc(o.eliminado_por_nombre||'—')}</td>
+            <td style="text-align:center" onclick="event.stopPropagation()">
+                <button class="icon-action-btn" onclick="verOrden(${o.id})" title="Ver detalle"><i class="fas fa-eye"></i></button>
+            </td>
+        </tr>`).join('');
+    } catch { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:36px;color:#dc2626">Error al cargar</td></tr>'; }
+}
+
 async function verOrden(id) {
     document.getElementById('detalleBody').innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)"><i class="fas fa-spinner fa-spin"></i></div>';
     document.getElementById('detalleFooter').innerHTML = '';
@@ -827,25 +915,34 @@ async function verOrden(id) {
         _ultimaOrden = { id: o.id, numero: o.numero_orden };
 
         const footer = document.getElementById('detalleFooter');
+        const esEliminada = (o.eliminado === 't' || o.eliminado === true || o.eliminado === '1' || o.eliminado === 1);
+
+        // Aviso visible cuando la orden está en la papelera
+        if (esEliminada) {
+            document.getElementById('detalleBody').insertAdjacentHTML('afterbegin',
+                `<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;margin-bottom:14px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#b91c1c;font-size:.85rem">
+                    <i class="fas fa-trash"></i> Esta compra fue eliminada${o.eliminado_at?` el ${fmtDate(o.eliminado_at)}`:''}. Su stock ya fue revertido; queda solo como registro.
+                 </div>`);
+        }
+
         let btns = `<button class="btn btn-secondary" onclick="cerrarModal('modalDetalleOverlay')">Cerrar</button>`;
 
-        // Acciones según estado
-        if (o.estado !== 'cancelada') {
-            btns += `<button class="btn btn-secondary" style="color:#dc2626" onclick="cerrarModal('modalDetalleOverlay');cambiarEstado(${o.id},'cancelada')"><i class="fas fa-ban"></i> Cancelar</button>`;
+        // Acciones de gestión: solo para órdenes NO eliminadas
+        if (!esEliminada) {
+            if (o.estado !== 'cancelada') {
+                btns += `<button class="btn btn-secondary" style="color:#dc2626" onclick="cerrarModal('modalDetalleOverlay');cambiarEstado(${o.id},'cancelada')"><i class="fas fa-ban"></i> Cancelar</button>`;
+            }
+            if (o.estado !== 'cancelada' && ROL_PUEDE_EDITAR_ENVIO) {
+                btns += `<button class="btn btn-secondary" onclick="editarEnvio(${o.id}, ${parseFloat(o.costo_envio||0)})"><i class="fas fa-truck"></i> Editar envío</button>`;
+            }
+            // Eliminar (solo admin/gerente)
+            if (ROL_PUEDE_EDITAR_ENVIO) {
+                btns += `<button class="btn btn-secondary" style="color:#dc2626" onclick="eliminarOrden(${o.id}, '${esc(o.numero_orden)}')"><i class="fas fa-trash"></i> Eliminar</button>`;
+            }
         }
 
-        if (o.estado !== 'cancelada' && ROL_PUEDE_EDITAR_ENVIO) {
-            btns += `<button class="btn btn-secondary" onclick="editarEnvio(${o.id}, ${parseFloat(o.costo_envio||0)})"><i class="fas fa-truck"></i> Editar envío</button>`;
-        }
-
-        // Eliminar definitivamente (solo admin/gerente)
-        if (ROL_PUEDE_EDITAR_ENVIO) {
-            btns += `<button class="btn btn-secondary" style="color:#dc2626" onclick="eliminarOrden(${o.id}, '${esc(o.numero_orden)}')"><i class="fas fa-trash"></i> Eliminar</button>`;
-        }
-
-        // PDF + Compartir siempre disponibles
+        // PDF siempre disponible
         btns += `<button class="btn btn-primary" style="background:#6366f1" onclick="abrirPDF()"><i class="fas fa-file-pdf"></i> Ver PDF</button>`;
-        btns += `<button class="btn btn-primary" style="background:#25d366" onclick="cerrarModal('modalDetalleOverlay');document.getElementById('compartirNumOrden').textContent='${esc(o.numero_orden)}';document.getElementById('modalCompartirOverlay').classList.add('active')"><i class="fas fa-share-alt"></i> Compartir</button>`;
 
         footer.innerHTML = btns;
     } catch { document.getElementById('detalleBody').innerHTML = '<p style="color:#dc2626;text-align:center;padding:20px">Error al cargar</p>'; }

@@ -41,13 +41,13 @@ switch ($action) {
         try {
             $row = $db->query("
                 SELECT
-                    (SELECT COUNT(*) FROM ordenes_compra WHERE estado NOT IN ('cancelada','recibida')) AS ordenes_activas,
-                    (SELECT COUNT(*) FROM ordenes_compra WHERE estado = 'pendiente')                  AS ordenes_pendientes,
+                    (SELECT COUNT(*) FROM ordenes_compra WHERE estado NOT IN ('cancelada','recibida') AND COALESCE(eliminado,FALSE)=FALSE) AS ordenes_activas,
+                    (SELECT COUNT(*) FROM ordenes_compra WHERE estado = 'pendiente' AND COALESCE(eliminado,FALSE)=FALSE)                AS ordenes_pendientes,
                     (SELECT COALESCE(SUM(monto_pendiente),0) FROM cuentas_por_pagar WHERE estado IN ('pendiente','parcial')) AS total_por_pagar,
                     (SELECT COUNT(*) FROM cuentas_por_pagar WHERE estado IN ('pendiente','parcial'))  AS cuentas_pendientes,
                     (SELECT COUNT(*) FROM cuentas_por_pagar WHERE estado = 'vencido')                AS cuentas_vencidas,
                     (SELECT COALESCE(SUM(total),0) FROM ordenes_compra
-                        WHERE created_at >= date_trunc('month', CURRENT_DATE))                       AS compras_mes
+                        WHERE created_at >= date_trunc('month', CURRENT_DATE) AND COALESCE(eliminado,FALSE)=FALSE) AS compras_mes
             ")->fetch();
             echo json_encode($row);
         } catch (Exception $e) {
@@ -62,7 +62,7 @@ switch ($action) {
         try {
             $estado = $_GET['estado'] ?? '';
             $q      = trim($_GET['q'] ?? '');
-            $conds  = [];
+            $conds  = ["COALESCE(oc.eliminado, FALSE) = FALSE"]; // papelera fuera del listado normal
             $params = [];
             if ($estado) {
                 $conds[] = "oc.estado = :estado";
@@ -95,6 +95,38 @@ switch ($action) {
             echo json_encode($stmt->fetchAll());
         } catch (Exception $e) {
             jsonResponse(['error' => true, 'message' => 'Error al listar órdenes: ' . $e->getMessage()], 500);
+        }
+        break;
+
+    case 'ordenes_eliminadas_listar':
+        try {
+            $q      = trim($_GET['q'] ?? '');
+            $conds  = ["COALESCE(oc.eliminado, FALSE) = TRUE"];
+            $params = [];
+            if ($q !== '') {
+                $conds[] = "(oc.numero_orden ILIKE :q1 OR p.razon_social ILIKE :q2 OR p.ruc ILIKE :q3 OR oc.numero_factura ILIKE :q4)";
+                $like = '%' . $q . '%';
+                foreach (['q1','q2','q3','q4'] as $k) $params[':' . $k] = $like;
+            }
+            $where = 'WHERE ' . implode(' AND ', $conds);
+            $stmt  = $db->prepare("
+                SELECT oc.id, oc.numero_orden, oc.estado, oc.tipo_pago, oc.total,
+                       oc.numero_factura, oc.created_at, oc.eliminado_at,
+                       p.razon_social AS proveedor, p.ruc,
+                       u.nombre AS eliminado_por_nombre,
+                       COUNT(d.id) AS total_items
+                FROM ordenes_compra oc
+                LEFT JOIN proveedores p ON p.id = oc.proveedor_id
+                LEFT JOIN public.usuarios u ON u.id = oc.eliminado_por
+                LEFT JOIN orden_compra_detalles d ON d.orden_id = oc.id
+                {$where}
+                GROUP BY oc.id, p.razon_social, p.ruc, u.nombre
+                ORDER BY oc.eliminado_at DESC NULLS LAST, oc.id DESC
+            ");
+            $stmt->execute($params);
+            echo json_encode($stmt->fetchAll());
+        } catch (Exception $e) {
+            jsonResponse(['error' => true, 'message' => 'Error al listar compras eliminadas: ' . $e->getMessage()], 500);
         }
         break;
 
@@ -407,9 +439,14 @@ switch ($action) {
             $db->prepare("DELETE FROM ingreso_detalles WHERE ingreso_id IN (SELECT id FROM ingresos WHERE orden_compra_id = :id)")->execute([':id' => $id]);
             $db->prepare("DELETE FROM ingresos WHERE orden_compra_id = :id")->execute([':id' => $id]);
 
-            // 4) Detalle y orden
-            $db->prepare("DELETE FROM orden_compra_detalles WHERE orden_id = :id")->execute([':id' => $id]);
-            $db->prepare("DELETE FROM ordenes_compra WHERE id = :id")->execute([':id' => $id]);
+            // 4) Soft-delete: la orden y su detalle se CONSERVAN (marcados como
+            // eliminados) para la pestana "Compras eliminadas". El efecto real
+            // de la compra ya se revirtio arriba (stock/ingreso/cuentas).
+            $db->prepare("
+                UPDATE ordenes_compra
+                SET eliminado = TRUE, eliminado_at = NOW(), eliminado_por = :uid
+                WHERE id = :id
+            ")->execute([':uid' => sesionId(), ':id' => $id]);
 
             $db->commit();
             $detalle = "Orden {$oc['numero_orden']} eliminada (stock revertido)";

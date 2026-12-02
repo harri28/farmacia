@@ -361,7 +361,14 @@ CREATE TABLE IF NOT EXISTS ordenes_compra (
     numero_factura  VARCHAR(30),
     observaciones   TEXT,
     fecha_entrega   DATE,
-    created_at      TIMESTAMP     DEFAULT CURRENT_TIMESTAMP
+    created_at      TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,
+    -- Papelera de compras (migration_61): soft-delete. Al "eliminar" una OC se
+    -- revierte su efecto (stock/ingreso/cuentas) pero la orden y su detalle se
+    -- conservan marcados, para la pestaña "Compras eliminadas". eliminado_por:
+    -- usuario_id (sin FK cross-schema, mismo criterio que productos.eliminado_por).
+    eliminado       BOOLEAN       DEFAULT FALSE,
+    eliminado_at    TIMESTAMP,
+    eliminado_por   INTEGER
 );
 
 DO $$
