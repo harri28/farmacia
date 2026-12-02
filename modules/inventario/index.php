@@ -599,63 +599,79 @@ include '../../includes/header.php';
         </div>
         <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
 
-                <div style="display:flex;gap:14px">
-                    <div class="form-group" style="flex:1;margin-bottom:0">
-                        <label class="form-label">Código de Producto DIGEMID</label>
-                        <input type="text" id="p-digemid-codigo" class="form-control" placeholder="Ej: 123456">
+                <!-- Grupo: Datos farmacológicos -->
+                <div style="font-size:.72rem;font-weight:700;letter-spacing:.04em;color:var(--text-muted);text-transform:uppercase">
+                    <i class="fas fa-flask" style="margin-right:6px;opacity:.7"></i>Datos farmacológicos
+                </div>
+
+                <div style="display:flex;gap:14px;flex-wrap:wrap">
+                    <div class="form-group" style="flex:1;min-width:180px;margin-bottom:0">
+                        <label class="form-label">Principio activo (DCI)</label>
+                        <input type="text" id="p-principio-activo" class="form-control" placeholder="Ej: Paracetamol">
                     </div>
-                    <div class="form-group" style="flex:1;margin-bottom:0">
-                        <label class="form-label">Precio de empaque DIGEMID (S/)</label>
-                        <input type="number" id="p-digemid-precio" class="form-control" placeholder="0.00" step="0.01" min="0">
+                    <div class="form-group" style="flex:1;min-width:140px;margin-bottom:0">
+                        <label class="form-label">Concentración</label>
+                        <input type="text" id="p-concentracion" class="form-control" placeholder="Ej: 500 mg">
                     </div>
                 </div>
 
-                <div style="display:flex;gap:14px">
-                    <div class="form-group" style="flex:1;margin-bottom:0">
-                        <label class="form-label">Registro Sanitario</label>
-                        <input type="text" id="p-registro-sanitario" class="form-control" placeholder="Ej: E.F.A. N° 12345">
+                <div style="display:flex;gap:14px;flex-wrap:wrap">
+                    <div class="form-group" style="flex:1;min-width:160px;margin-bottom:0">
+                        <label class="form-label">Forma farmacéutica</label>
+                        <input type="text" id="p-forma-farmaceutica" class="form-control" placeholder="Ej: Tableta, Jarabe, Ampolla">
                     </div>
-                    <div class="form-group" style="flex:1;margin-bottom:0">
-                        <label class="form-label">Vencimiento del Registro Sanitario</label>
-                        <input type="date" id="p-vencimiento-registro" class="form-control">
+                    <div class="form-group" style="flex:1;min-width:160px;margin-bottom:0">
+                        <label class="form-label">Presentación farmacéutica</label>
+                        <input type="text" id="p-presentacion-farmaceutica" class="form-control" placeholder="Ej: Caja x 10 tabletas">
                     </div>
                 </div>
 
-                <div style="display:flex;gap:14px">
-                    <div class="form-group" style="flex:1;margin-bottom:0">
+                <div style="display:flex;gap:14px;flex-wrap:wrap">
+                    <div class="form-group" style="flex:1;min-width:160px;margin-bottom:0">
+                        <label class="form-label">Laboratorio / Fabricante</label>
+                        <input type="text" id="p-laboratorio" class="form-control" placeholder="Ej: Bayer">
+                    </div>
+                    <div class="form-group" style="flex:1;min-width:180px;margin-bottom:0">
                         <label class="form-label">Condición de venta</label>
                         <select id="p-condicion-venta" class="form-control">
                             <option value="">— Seleccionar —</option>
                             <option value="sin_receta">Sin receta médica</option>
                             <option value="con_receta">Con receta médica</option>
                             <option value="con_receta_retenida">Con receta médica retenida</option>
+                            <option value="con_receta_especial">Con receta especial numerada (controlados)</option>
                         </select>
                     </div>
-                    <div class="form-group" style="flex:1;margin-bottom:0">
-                        <label class="form-label">Principio activo</label>
-                        <input type="text" id="p-principio-activo" class="form-control" placeholder="Ej: Paracetamol">
+                </div>
+
+                <!-- Grupo: Registro sanitario -->
+                <div style="font-size:.72rem;font-weight:700;letter-spacing:.04em;color:var(--text-muted);text-transform:uppercase;margin-top:6px">
+                    <i class="fas fa-certificate" style="margin-right:6px;opacity:.7"></i>Registro sanitario
+                </div>
+
+                <div style="display:flex;gap:14px;flex-wrap:wrap">
+                    <div class="form-group" style="flex:1;min-width:180px;margin-bottom:0">
+                        <label class="form-label">Registro Sanitario (RS)</label>
+                        <input type="text" id="p-registro-sanitario" class="form-control" placeholder="Ej: E.F.A. N° 12345">
+                    </div>
+                    <div class="form-group" style="flex:1;min-width:160px;margin-bottom:0">
+                        <label class="form-label">Vencimiento del RS</label>
+                        <input type="date" id="p-vencimiento-registro" class="form-control">
                     </div>
                 </div>
 
-                <div style="display:flex;gap:14px">
-                    <div class="form-group" style="flex:1;margin-bottom:0">
-                        <label class="form-label">Laboratorio</label>
-                        <input type="text" id="p-laboratorio" class="form-control" placeholder="Ej: Bayer">
-                    </div>
-                    <div class="form-group" style="flex:1;margin-bottom:0">
-                        <label class="form-label">Concentración</label>
-                        <input type="text" id="p-concentracion" class="form-control" placeholder="Ej: 500mg">
-                    </div>
+                <!-- Grupo: DIGEMID (observatorio de precios) -->
+                <div style="font-size:.72rem;font-weight:700;letter-spacing:.04em;color:var(--text-muted);text-transform:uppercase;margin-top:6px">
+                    <i class="fas fa-landmark" style="margin-right:6px;opacity:.7"></i>DIGEMID — Observatorio de precios
                 </div>
 
-                <div style="display:flex;gap:14px">
-                    <div class="form-group" style="flex:1;margin-bottom:0">
-                        <label class="form-label">Forma farmacéutica</label>
-                        <input type="text" id="p-forma-farmaceutica" class="form-control" placeholder="Ej: Tableta, Jarabe, Ampolla">
+                <div style="display:flex;gap:14px;flex-wrap:wrap">
+                    <div class="form-group" style="flex:1;min-width:160px;margin-bottom:0">
+                        <label class="form-label">Código de Producto DIGEMID</label>
+                        <input type="text" id="p-digemid-codigo" class="form-control" placeholder="Ej: 123456">
                     </div>
-                    <div class="form-group" style="flex:1;margin-bottom:0">
-                        <label class="form-label">Presentación farmacéutica</label>
-                        <input type="text" id="p-presentacion-farmaceutica" class="form-control" placeholder="Ej: Caja x 10 tabletas">
+                    <div class="form-group" style="flex:1;min-width:160px;margin-bottom:0">
+                        <label class="form-label">Precio de empaque DIGEMID (S/)</label>
+                        <input type="number" id="p-digemid-precio" class="form-control" placeholder="0.00" step="0.01" min="0">
                     </div>
                 </div>
 
@@ -1415,6 +1431,12 @@ function verProducto(producto) {
 
     const boolLabel = v => (v == 't' || v === true) ? 'Sí' : 'No';
     const money = v => 'S/ ' + parseFloat(v || 0).toFixed(2);
+    const condicionVentaLabel = v => ({
+        sin_receta:          'Sin receta médica',
+        con_receta:          'Con receta médica',
+        con_receta_retenida: 'Con receta médica retenida',
+        con_receta_especial: 'Con receta especial numerada (controlados)',
+    }[v] || '—');
 
     const campos = [
         ['Código', producto.codigo],
@@ -1434,6 +1456,15 @@ function verProducto(producto) {
         ['Requiere receta', boolLabel(producto.requiere_receta)],
         ['Favorito', boolLabel(producto.favorito)],
         ['Fecha de vencimiento', producto.fecha_vencimiento || '—'],
+        ['Principio activo', producto.principio_activo || '—'],
+        ['Concentración', producto.concentracion || '—'],
+        ['Forma farmacéutica', producto.forma_farmaceutica || '—'],
+        ['Presentación farmacéutica', producto.presentacion_farmaceutica || '—'],
+        ['Condición de venta', condicionVentaLabel(producto.condicion_venta)],
+        ['Registro Sanitario', producto.registro_sanitario || '—'],
+        ['Vencimiento RS', producto.registro_sanitario_vence || '—'],
+        ['Código DIGEMID', producto.digemid_codigo || '—'],
+        ['Precio empaque DIGEMID', producto.digemid_precio ? money(producto.digemid_precio) : '—'],
     ];
 
     document.getElementById('pv-campos').innerHTML = campos.map(([label, valor]) => `
@@ -1649,6 +1680,18 @@ function openProductoModal(producto = null) {
     document.getElementById('p-favorito').checked         = producto?.favorito == 't'        || producto?.favorito === true;
     document.getElementById('p-fecha-vencimiento').value  = producto?.fecha_vencimiento ?? '';
 
+    // Informacion de Medicamentos (DIGEMID)
+    document.getElementById('p-laboratorio').value               = producto?.laboratorio                ?? '';
+    document.getElementById('p-digemid-codigo').value            = producto?.digemid_codigo             ?? '';
+    document.getElementById('p-digemid-precio').value            = producto?.digemid_precio             ?? '';
+    document.getElementById('p-registro-sanitario').value        = producto?.registro_sanitario         ?? '';
+    document.getElementById('p-vencimiento-registro').value      = producto?.registro_sanitario_vence   ?? '';
+    document.getElementById('p-condicion-venta').value           = producto?.condicion_venta            ?? '';
+    document.getElementById('p-principio-activo').value          = producto?.principio_activo            ?? '';
+    document.getElementById('p-concentracion').value             = producto?.concentracion              ?? '';
+    document.getElementById('p-forma-farmaceutica').value        = producto?.forma_farmaceutica         ?? '';
+    document.getElementById('p-presentacion-farmaceutica').value = producto?.presentacion_farmaceutica  ?? '';
+
     if (!producto) {
         aplicarDefaultFacturacionProducto();
     } else {
@@ -1694,6 +1737,16 @@ function saveProducto() {
         requiere_receta:    document.getElementById('p-receta').checked,
         favorito:           document.getElementById('p-favorito').checked,
         fecha_vencimiento:  document.getElementById('p-fecha-vencimiento').value || null,
+        laboratorio:        document.getElementById('p-laboratorio').value.trim(),
+        digemid_codigo:     document.getElementById('p-digemid-codigo').value.trim(),
+        digemid_precio:     document.getElementById('p-digemid-precio').value || null,
+        registro_sanitario: document.getElementById('p-registro-sanitario').value.trim(),
+        registro_sanitario_vence: document.getElementById('p-vencimiento-registro').value || null,
+        condicion_venta:    document.getElementById('p-condicion-venta').value,
+        principio_activo:   document.getElementById('p-principio-activo').value.trim(),
+        concentracion:      document.getElementById('p-concentracion').value.trim(),
+        forma_farmaceutica: document.getElementById('p-forma-farmaceutica').value.trim(),
+        presentacion_farmaceutica: document.getElementById('p-presentacion-farmaceutica').value.trim(),
         precios_unidad: preciosUnidadEditando
             .filter(p => (p.unidad_medida || '').trim() && parseInt(p.cantidad) > 0 && parseFloat(p.precio_venta) > 0)
             .map(p => ({

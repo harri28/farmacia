@@ -49,6 +49,18 @@ CREATE TABLE IF NOT EXISTS productos (
     icbper_activo        BOOLEAN        DEFAULT FALSE,
     factor_icbper        DECIMAL(10,4)  DEFAULT 0,
     product_type         VARCHAR(20)    DEFAULT 'product',
+    -- Informacion sanitaria DIGEMID (migration_60): ficha regulatoria del
+    -- medicamento. condicion_venta: sin_receta | con_receta |
+    -- con_receta_retenida | con_receta_especial (estupefacientes/psicotropicos).
+    digemid_codigo             VARCHAR(50),
+    digemid_precio             DECIMAL(10,2),
+    registro_sanitario         VARCHAR(100),
+    registro_sanitario_vence   DATE,
+    condicion_venta            VARCHAR(30),
+    principio_activo           VARCHAR(255),
+    concentracion              VARCHAR(100),
+    forma_farmaceutica         VARCHAR(100),
+    presentacion_farmaceutica  VARCHAR(150),
     -- Papelera de productos (migration_54): 'eliminado' distingue un
     -- soft-delete real de un simple 'activo=FALSE' (desactivado pero
     -- no eliminado). eliminado_por: usuario_id, sin FK cross-schema a

@@ -214,7 +214,16 @@ switch ($action) {
                 p.total_vendido,
                 p.categoria_id,
                 c.nombre AS categoria,
-                p.fecha_vencimiento
+                p.fecha_vencimiento,
+                p.digemid_codigo,
+                p.digemid_precio,
+                p.registro_sanitario,
+                p.registro_sanitario_vence,
+                p.condicion_venta,
+                p.principio_activo,
+                p.concentracion,
+                p.forma_farmaceutica,
+                p.presentacion_farmaceutica
             FROM productos p
             LEFT JOIN categorias c ON c.id = p.categoria_id
             LEFT JOIN public.fe_unidades u ON u.id = p.unidad_id
@@ -351,11 +360,15 @@ switch ($action) {
             INSERT INTO productos
                 (codigo, codigo_interno, codigo_barras, codigo_sunat, nombre, categoria_id, laboratorio, presentacion, unidad,
                  unidad_id, unidad_codigo, afectacion_igv_id, afectacion_igv_codigo, porcentaje_igv, incluye_igv,
-                 precio_compra, precio_venta, stock, stock_minimo, requiere_receta, favorito, activo, fecha_vencimiento)
+                 precio_compra, precio_venta, stock, stock_minimo, requiere_receta, favorito, activo, fecha_vencimiento,
+                 digemid_codigo, digemid_precio, registro_sanitario, registro_sanitario_vence, condicion_venta,
+                 principio_activo, concentracion, forma_farmaceutica, presentacion_farmaceutica)
             VALUES
                 (:codigo, :codigo_interno, :codigo_barras, :codigo_sunat, :nombre, :cat, :lab, :pres, :unidad,
                  :unidad_id, :unidad_codigo, :afectacion_igv_id, :afectacion_igv_codigo, :porcentaje_igv, :incluye_igv,
-                 :p_compra, :p_venta, :stock, :stock_min, :receta, :favorito, TRUE, :fvenc)
+                 :p_compra, :p_venta, :stock, :stock_min, :receta, :favorito, TRUE, :fvenc,
+                 :digemid_codigo, :digemid_precio, :registro_sanitario, :rs_vence, :condicion_venta,
+                 :principio_activo, :concentracion, :forma_farmaceutica, :pres_farma)
             RETURNING id
         ");
         $sku = trim($data['sku'] ?? '') ?: $codigo;
@@ -382,6 +395,15 @@ switch ($action) {
             ':receta' => !empty($data['requiere_receta']) ? 'TRUE' : 'FALSE',
             ':favorito' => !empty($data['favorito']) ? 'TRUE' : 'FALSE',
             ':fvenc' => empty($data['fecha_vencimiento']) ? null : $data['fecha_vencimiento'],
+            ':digemid_codigo' => trim($data['digemid_codigo'] ?? '') ?: null,
+            ':digemid_precio' => ($data['digemid_precio'] ?? '') !== '' ? floatval($data['digemid_precio']) : null,
+            ':registro_sanitario' => trim($data['registro_sanitario'] ?? '') ?: null,
+            ':rs_vence' => empty($data['registro_sanitario_vence']) ? null : $data['registro_sanitario_vence'],
+            ':condicion_venta' => trim($data['condicion_venta'] ?? '') ?: null,
+            ':principio_activo' => trim($data['principio_activo'] ?? '') ?: null,
+            ':concentracion' => trim($data['concentracion'] ?? '') ?: null,
+            ':forma_farmaceutica' => trim($data['forma_farmaceutica'] ?? '') ?: null,
+            ':pres_farma' => trim($data['presentacion_farmaceutica'] ?? '') ?: null,
         ]);
         $id = $stmt->fetch()['id'];
         if (!empty($data['precios_unidad']) && is_array($data['precios_unidad'])) {
@@ -450,6 +472,15 @@ switch ($action) {
                 requiere_receta = :receta,
                 favorito = :favorito,
                 fecha_vencimiento = :fvenc,
+                digemid_codigo = :digemid_codigo,
+                digemid_precio = :digemid_precio,
+                registro_sanitario = :registro_sanitario,
+                registro_sanitario_vence = :rs_vence,
+                condicion_venta = :condicion_venta,
+                principio_activo = :principio_activo,
+                concentracion = :concentracion,
+                forma_farmaceutica = :forma_farmaceutica,
+                presentacion_farmaceutica = :pres_farma,
                 updated_at = NOW()
             WHERE id = :id
         ");
@@ -478,6 +509,15 @@ switch ($action) {
             ':receta' => !empty($data['requiere_receta']) ? 'TRUE' : 'FALSE',
             ':favorito' => !empty($data['favorito']) ? 'TRUE' : 'FALSE',
             ':fvenc' => empty($data['fecha_vencimiento']) ? null : $data['fecha_vencimiento'],
+            ':digemid_codigo' => trim($data['digemid_codigo'] ?? '') ?: null,
+            ':digemid_precio' => ($data['digemid_precio'] ?? '') !== '' ? floatval($data['digemid_precio']) : null,
+            ':registro_sanitario' => trim($data['registro_sanitario'] ?? '') ?: null,
+            ':rs_vence' => empty($data['registro_sanitario_vence']) ? null : $data['registro_sanitario_vence'],
+            ':condicion_venta' => trim($data['condicion_venta'] ?? '') ?: null,
+            ':principio_activo' => trim($data['principio_activo'] ?? '') ?: null,
+            ':concentracion' => trim($data['concentracion'] ?? '') ?: null,
+            ':forma_farmaceutica' => trim($data['forma_farmaceutica'] ?? '') ?: null,
+            ':pres_farma' => trim($data['presentacion_farmaceutica'] ?? '') ?: null,
         ]);
         guardarPreciosUnidadProducto($db, $id, is_array($data['precios_unidad'] ?? null) ? $data['precios_unidad'] : []);
         jsonResponse(['error' => false, 'message' => 'Producto actualizado correctamente']);
