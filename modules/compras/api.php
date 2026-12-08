@@ -257,12 +257,25 @@ switch ($action) {
                         ':pu'  => floatval($item['precio_unitario']),
                         ':sub' => $sub_item,
                     ]);
-                    $db->prepare("UPDATE productos SET stock = stock + :qty, precio_compra = :pu WHERE id = :id")
-                       ->execute([
-                           ':qty' => intval($item['cantidad']),
-                           ':pu'  => floatval($item['precio_unitario']),
-                           ':id'  => $productoId,
-                       ]);
+                    // El stock siempre se suma. El precio_compra SOLO se
+                    // actualiza si el precio unitario es > 0, para no borrar
+                    // accidentalmente el precio del producto cuando la fila
+                    // viene con "P. Unitario" en 0 (ej. no se escribio precio).
+                    $precioUnit = floatval($item['precio_unitario']);
+                    if ($precioUnit > 0) {
+                        $db->prepare("UPDATE productos SET stock = stock + :qty, precio_compra = :pu WHERE id = :id")
+                           ->execute([
+                               ':qty' => intval($item['cantidad']),
+                               ':pu'  => $precioUnit,
+                               ':id'  => $productoId,
+                           ]);
+                    } else {
+                        $db->prepare("UPDATE productos SET stock = stock + :qty WHERE id = :id")
+                           ->execute([
+                               ':qty' => intval($item['cantidad']),
+                               ':id'  => $productoId,
+                           ]);
+                    }
                 }
             }
 
