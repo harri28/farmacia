@@ -159,9 +159,13 @@ switch ($action) {
             jsonResponse(['error' => true, 'message' => 'Proveedor e ítems son requeridos'], 400);
         }
 
+        // Motor de calculo (migration_62): el subtotal de cada linea se calcula
+        // con el precio unitario REAL (sin redondear, ej. 0.583333) y se redondea
+        // a 2 decimales; luego se suman los subtotales ya redondeados. Asi el
+        // total cuadra con la factura del proveedor (docena 7.00 -> 12 u -> 7.00).
         $subtotal = 0;
         foreach ($d['items'] as $item) {
-            $subtotal += floatval($item['cantidad']) * floatval($item['precio_unitario']);
+            $subtotal += round(floatval($item['cantidad']) * floatval($item['precio_unitario']), 2);
         }
         // Ordenes de compra simples: sin IGV. El costo de envio se suma al
         // total de la orden (y por lo tanto a la cuenta por pagar / ingreso),
@@ -230,7 +234,7 @@ switch ($action) {
             $ingreso_id = $insIng->fetch()['id'];
 
             foreach ($d['items'] as $item) {
-                $sub_item   = floatval($item['cantidad']) * floatval($item['precio_unitario']);
+                $sub_item   = round(floatval($item['cantidad']) * floatval($item['precio_unitario']), 2);
                 $productoId = intval($item['producto_id'] ?? 0) ?: null;
                 $db->prepare("
                     INSERT INTO orden_compra_detalles

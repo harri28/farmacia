@@ -1224,8 +1224,9 @@ function agregarFila() {
                 oninput="sanitizarDecimalOrden(this); calcularFila(${idx})" onfocus="cursorAlFinalOrden(this)"
                 style="text-align:center;padding:7px 10px"></td>
         <td><input type="text" inputmode="decimal" id="fu-${idx}" value="0.00"
-                oninput="sanitizarDecimalOrden(this); calcularFila(${idx})" onfocus="cursorAlFinalOrden(this)"
-                style="text-align:center;padding:7px 10px"></td>
+                oninput="sanitizarDecimalOrden(this); onPrecioUnitarioOrden(${idx})" onfocus="cursorAlFinalOrden(this)"
+                style="text-align:center;padding:7px 10px">
+            <input type="hidden" id="fur-${idx}" value="0"></td>
         <td><input type="text" inputmode="decimal" id="fs-${idx}" value="0.00"
                 oninput="sanitizarDecimalOrden(this); calcularSubtotalManual(${idx})" onfocus="cursorAlFinalOrden(this)"
                 style="text-align:right;padding:7px 10px;font-weight:600"></td>
@@ -1288,7 +1289,11 @@ let _ocProductos = {};
 function seleccionarProductoOrden(idx, p) {
     document.getElementById(`fbusca-${idx}`).value = p.nombre;
     document.getElementById(`fp-${idx}`).value      = p.id;
-    if (p.precio_compra) document.getElementById(`fu-${idx}`).value  = parseFloat(p.precio_compra).toFixed(2);
+    if (p.precio_compra) {
+        const real = parseFloat(p.precio_compra);           // costo real (hasta 6 decimales)
+        document.getElementById(`fur-${idx}`).value = real; // precio REAL para calcular
+        document.getElementById(`fu-${idx}`).value  = real.toFixed(2); // visible, 2 decimales
+    }
     if (p.unidad)         document.getElementById(`fum-${idx}`).value = p.unidad;
     _ocProductos[idx] = {
         id: p.id,
@@ -1400,24 +1405,38 @@ document.addEventListener('barcodescan', function (e) {
         .catch(() => toast('Error al buscar el código escaneado', 'err'));
 });
 
+// Redondeo monetario seguro (evita errores de float: 0.1+0.2 etc).
+function redondear2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
+
+// Al escribir el Precio Unitario, ESO es el precio REAL (precisión completa).
+// Se guarda en el campo oculto fur y se recalcula el subtotal desde ahí.
+function onPrecioUnitarioOrden(idx) {
+    const fur = document.getElementById(`fur-${idx}`);
+    if (fur) fur.value = parseFloat(document.getElementById(`fu-${idx}`)?.value) || 0;
+    calcularFila(idx);
+}
+
 function calcularFila(idx) {
-    const q  = parseFloat(document.getElementById(`fq-${idx}`)?.value||0);
-    const u  = parseFloat(document.getElementById(`fu-${idx}`)?.value||0);
-    const fs = document.getElementById(`fs-${idx}`);
-    if (fs) fs.value = (q * u).toFixed(2);
+    const q    = parseFloat(document.getElementById(`fq-${idx}`)?.value||0);
+    // Se calcula SIEMPRE con el precio REAL (fur), nunca con el visible redondeado.
+    const real = parseFloat(document.getElementById(`fur-${idx}`)?.value||0);
+    const fs   = document.getElementById(`fs-${idx}`);
+    if (fs) fs.value = redondear2(q * real).toFixed(2); // subtotal: solo esto se redondea
     calcularTotales();
 }
 
-// Contraparte de calcularFila: al escribir el Subtotal a mano, se
-// deriva el Precio Unitario (Cantidad sigue siendo la que manda -- si
-// despues se edita Cantidad, calcularFila vuelve a mandar y recalcula
-// el Subtotal en base al Precio Unitario que quedo aqui).
+// Contraparte de calcularFila: al escribir el Subtotal a mano, se deriva el
+// Precio Unitario REAL = subtotal / cantidad, SIN redondear (se guarda en fur).
+// El campo visible muestra 2 decimales, pero el cálculo usa el real.
 function calcularSubtotalManual(idx) {
     const q = parseFloat(document.getElementById(`fq-${idx}`)?.value||0);
     const s = parseFloat(document.getElementById(`fs-${idx}`)?.value||0);
     if (q > 0) {
+        const real = s / q; // precio unitario real, precisión completa
+        const fur = document.getElementById(`fur-${idx}`);
+        if (fur) fur.value = real;
         const fu = document.getElementById(`fu-${idx}`);
-        if (fu) fu.value = (s / q).toFixed(2);
+        if (fu) fu.value = real.toFixed(2); // solo display
     }
     calcularTotales();
 }
@@ -1425,11 +1444,12 @@ function calcularSubtotalManual(idx) {
 function calcularTotales() {
     let sub = 0;
     document.querySelectorAll('[id^="fs-"]').forEach(el => {
-        sub += parseFloat(el.value) || 0;
+        sub += parseFloat(el.value) || 0;  // suma de subtotales ya redondeados
     });
+    sub = redondear2(sub);
     const envio = parseFloat(document.getElementById('ocCostoEnvio')?.value || 0) || 0;
     document.getElementById('totSubtotal').textContent = 'S/ ' + sub.toFixed(2);
-    document.getElementById('totTotal').textContent = 'S/ ' + (sub + envio).toFixed(2);
+    document.getElementById('totTotal').textContent = 'S/ ' + redondear2(sub + envio).toFixed(2);
 }
 
 
@@ -1446,7 +1466,10 @@ async function guardarOrden() {
         const desc  = document.getElementById(`fd-${idx}`)?.value.trim();
         const um    = document.getElementById(`fum-${idx}`)?.value.trim();
         const qty   = parseInt(document.getElementById(`fq-${idx}`)?.value||0);
-        const pu    = parseFloat(document.getElementById(`fu-${idx}`)?.value||0);
+        // precio_unitario REAL (fur, precisión completa), no el visible redondeado.
+        const furVal = document.getElementById(`fur-${idx}`)?.value;
+        const pu    = parseFloat((furVal !== undefined && furVal !== '') ? furVal
+                                  : (document.getElementById(`fu-${idx}`)?.value||0)) || 0;
         if ((pid_p || desc) && qty > 0 && pu >= 0) {
             items.push({ producto_id: parseInt(pid_p||0)||null, descripcion: desc, unidad_medida: um, cantidad: qty, precio_unitario: pu });
         }

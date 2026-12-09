@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS productos (
     nombre           VARCHAR(200)   NOT NULL,
     descripcion      TEXT,
     categoria_id     INTEGER        REFERENCES public.categorias(id),
-    precio_compra    DECIMAL(10,3)  DEFAULT 0,
+    precio_compra    DECIMAL(14,6)  DEFAULT 0,  -- 6 decimales: costo unitario preciso (compra por docena/caja). migration_62
     precio_venta     DECIMAL(10,2)  NOT NULL,
     stock            DECIMAL(10,2)  DEFAULT 0,
     stock_minimo     DECIMAL(10,2)  DEFAULT 5,
@@ -251,7 +251,7 @@ CREATE TABLE IF NOT EXISTS ingreso_detalles (
     ingreso_id      INTEGER       REFERENCES ingresos(id) ON DELETE CASCADE,
     producto_id     INTEGER       REFERENCES productos(id),
     cantidad        DECIMAL(10,2) NOT NULL,
-    precio_unitario DECIMAL(10,2) NOT NULL,
+    precio_unitario DECIMAL(14,6) NOT NULL,  -- costo unitario preciso. migration_62
     subtotal        DECIMAL(10,2) NOT NULL,
     created_at      TIMESTAMP     DEFAULT CURRENT_TIMESTAMP
 );
@@ -387,7 +387,7 @@ CREATE TABLE IF NOT EXISTS orden_compra_detalles (
     producto_id     INTEGER       REFERENCES productos(id),
     descripcion     VARCHAR(200),
     cantidad        DECIMAL(10,2) NOT NULL,
-    precio_unitario DECIMAL(10,2) NOT NULL,
+    precio_unitario DECIMAL(14,6) NOT NULL,  -- costo unitario preciso. migration_62
     subtotal        DECIMAL(10,2) NOT NULL
 );
 
