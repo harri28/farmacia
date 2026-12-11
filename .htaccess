@@ -1,0 +1,44 @@
+# ============================================================
+# Ocultar la extension .php en todo el sistema (URLs limpias).
+#
+# Como funciona:
+#  1) Si llega una URL con .php por GET, se redirige (301) a la version sin
+#     extension -> la barra del navegador queda limpia.
+#  2) La URL sin extension se sirve internamente desde el .php real.
+#
+# IMPORTANTE (no romper el sistema):
+#  - Solo se redirige en GET. Los POST (login, fetch al POS, etc.) NO se tocan.
+#  - Se EXCLUYE api.php: lo llaman los modulos por fetch (GET/POST con
+#    ?action=...) y el storefront externo (ecommerce/api.php). Debe seguir
+#    respondiendo en su ruta .php tal cual.
+#  - Se EXCLUYE index.php: es el router por host y el DirectoryIndex.
+#  - Requiere mod_rewrite + AllowOverride All (ya activos en local; en el VPS
+#    deben estarlo tambien).
+# ============================================================
+
+# Envuelto en IfModule: si el servidor no tiene mod_rewrite, este bloque se
+# ignora por completo (el sitio sigue funcionando) en vez de dar error 500.
+<IfModule mod_rewrite.c>
+    Options -MultiViews
+    RewriteEngine On
+
+    # 1) .../index.php  ->  .../  (su carpeta; Apache sirve el index con
+    #    DirectoryIndex). Solo GET. Cubre tanto el index raiz (router por host)
+    #    como los index de cada modulo.
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{THE_REQUEST} \s/+(([^?\s]*/)?)index\.php[\s?] [NC]
+    RewriteRule ^ /%1 [R=301,L]
+
+    # 2) cualquier otra .php  ->  sin extension  (solo GET; NUNCA api.php,
+    #    que lo llaman los modulos y el storefront por fetch con ?action=).
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{THE_REQUEST} \s/+([^?\s]+)\.php[\s?] [NC]
+    RewriteCond %{THE_REQUEST} !/api\.php[\s?] [NC]
+    RewriteRule ^ /%1 [R=301,L]
+
+    # 3) sin extension  ->  sirve el .php real (si existe y no es carpeta)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME}\.php -f
+    RewriteRule ^(.+?)/?$ $1.php [L]
+</IfModule>
